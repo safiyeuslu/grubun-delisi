@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Campus Sport</title>
+<meta name="claude:search" content="Grubun Delisi is a campus sports app for logging daily activities, following weekly progress toward a minutes goal and getting daily meal ideas. A fitness tracker with a court-blue look.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;600&display=swap');
+:root{--bg:#eef2f6;--card:#fff;--ink:#14233b;--mute:#56657c;--court:#1f4fbf;--line:#d3dce8;--lime:#c9f23a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1728;--card:#17233a;--ink:#eaf0fa;--mute:#9fb0ca;--court:#3f6fdc;--line:#2b3a56;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1728;--card:#17233a;--ink:#eaf0fa;--mute:#9fb0ca;--court:#3f6fdc;--line:#2b3a56;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+h1,h2{font-family:'Barlow Condensed',Impact,sans-serif;margin:0 0 8px}
+h1{font-size:2.2rem}h2{font-size:1.5rem;margin-top:24px}
+.hero{background:var(--court);color:#fff;border-radius:16px;padding:18px;border:3px solid #fff}
+.big{font:700 3.4rem/1 'Barlow Condensed',Impact,sans-serif}
+.bar{height:12px;background:#ffffff40;border-radius:6px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:var(--lime)}
+.week{display:flex;gap:6px;align-items:flex-end;height:110px;margin-top:12px}
+.week div{flex:1;text-align:center;font-size:.75rem;color:var(--mute)}
+.week i{display:block;background:var(--court);border-radius:4px 4px 0 0;min-height:3px;margin-bottom:4px}
+.row{display:flex;gap:8px;margin-bottom:8px}.row>*{flex:1;min-width:0}
+input,select,button{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{cursor:pointer;font-weight:600}
+.go{width:100%;background:var(--court);color:#fff;border:0}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+small{color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<button id="login" class="go" type="button" style="margin-bottom:12px">Google ile giriş yap</button>
+<div class="row" style="align-items:center"><h1>Grubun Delisi</h1><select id="lang" aria-label="Language / Dil" style="flex:0 0 auto"><option value="en">English</option><option value="tr">Türkçe</option></select></div>
+<div id="alert" role="status" hidden style="background:var(--lime);color:#14233b;border-radius:8px;padding:10px;margin-bottom:8px;font-weight:600"></div>
+<section class="hero">
+  <div class="big" id="total"></div>
+  <div class="bar"><i id="fill"></i></div>
+  <div id="status"></div>
+</section>
+<div class="week" id="week"></div>
+
+<h2>Log an activity</h2>
+<form id="form">
+  <div class="row">
+    <select id="sport" aria-label="Sport"></select>
+    <input id="mins" type="number" min="1" max="600" required placeholder="Minutes" aria-label="Minutes">
+  </div>
+  <div class="row"><input id="place" placeholder="Where? e.g. main gym" aria-label="Place"></div>
+  <button class="go">Log activity</button>
+</form>
+<ul id="list"></ul>
+
+<div class="row"><input id="newSport" maxlength="30" placeholder="Another sport" aria-label="New sport"><button type="button" id="addSport">Add sport</button></div>
+
+<h2>My day and friends</h2>
+<form id="plan">
+  <div class="row"><select id="pSport" aria-label="Sport to plan"></select><input id="pPlace" maxlength="40" placeholder="Where?" aria-label="Where"></div>
+  <div class="row"><input id="pDate" type="date" required aria-label="Date"><input id="pTime" type="time" required aria-label="Time"></div>
+  <div class="row"><select id="pWho" aria-label="Who can see it"><option value="me">Only me</option><option value="friends">Invite friends</option></select></div>
+  <button class="go">Add to schedule</button>
+</form>
+<div class="row" style="margin-top:8px"><input id="name" maxlength="20" placeholder="Your name (friends see it)" aria-label="Your name"></div>
+<small id="note"></small>
+<ul id="timeline"></ul>
+
+<h2>What to wear</h2>
+<div class="row"><select id="weather" aria-label="Today’s weather"><option value="hot">Hot today</option><option value="mild" selected>Mild today</option><option value="cold">Cold today</option><option value="rain">Rainy today</option></select><select id="where" aria-label="Indoors or outdoors"><option value="gym">Gym or indoor court</option><option value="out">Outdoors</option></select></div>
+<p id="wear"></p>
+
+<h2>Today’s meals</h2>
+<div class="row">
+  <select id="diet" aria-label="Diet"><option value="any">Eat anything</option><option value="veg">Vegetarian</option><option value="vegan">Vegan</option></select>
+  <button id="swap" type="button">Show other meals</button>
+</div>
+<small id="why"></small>
+<ul id="meals"></ul>
+<small>General ideas, not medical advice. Check ingredients if you have allergies.</small>
+
+<h2>Where do you want to eat dinner?</h2>
+<div id="spots" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+<small id="dNote">Friends can see your name and choice. Alerts appear while the app is open.</small>
+<ul id="diners"></ul>
+<button type="button" id="copy" style="width:100%;margin-top:8px">Copy invite message</button>
+<small id="msg" style="user-select:all;display:block"></small>
+
+<h2>What should we do tonight?</h2>
+<div id="acts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+<small id="eNote">One vote each. Tap again to take it back.</small>
+<ul id="votes"></ul>
+
+<h2>My colour</h2>
+<input id="color" type="color" value="#1f4fbf" aria-label="Your app colour" style="width:100%;height:48px">
+
+<h2>Weekly goal</h2>
+<div class="row"><input id="goal" type="number" min="30" step="10" aria-label="Weekly goal in minutes"></div>
+<small>Minutes per week. Your log, colour and private plans stay in this browser. Invites are shared.</small>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig={
+  apiKey:"AIzaSyB7hZaHAGLCCgzWfnJ7Z4lBmjktmZrJ3Y0",
+  authDomain:"grubun-delisi-fd0aa.firebaseapp.com",
+  projectId:"grubun-delisi-fd0aa",
+  storageBucket:"grubun-delisi-fd0aa.firebasestorage.app",
+  messagingSenderId:"225622897961",
+  appId:"1:225622897961:web:43584a4ef5fdde8fb6b338"
+};
+const btn=document.getElementById('login');
+let ready;const signed=new Promise(r=>ready=r);
+window.claude={use:()=>signed};
+if(window.firebase){
+  firebase.initializeApp(firebaseConfig);
+  const auth=firebase.auth();
+  btn.onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>alert('Giriş olmadı: '+e.code));
+  auth.onAuthStateChanged(u=>{
+    if(!u)return;
+    btn.hidden=true;
+    data.uid=u.uid;
+    if(!data.name){data.name=(u.displayName||'').split(' ')[0].slice(0,20);document.getElementById('name').value=data.name}
+    save();ready(firebase.firestore());
+  });
+}else btn.textContent='Bağlantı kurulamadı, sayfayı yenile';
+</script>
+<script>
+const $=id=>document.getElementById(id);
+let data={log:[],goal:150,diet:'any',lang:'tr'},turn=0;
+try{data=Object.assign(data,JSON.parse(localStorage.getItem('campusSport')))}catch(e){}
+const save=()=>{try{localStorage.setItem('campusSport',JSON.stringify(data))}catch(e){}};
+const day=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const meals={
+ Breakfast:{any:['Eggs on wholegrain toast with fruit','Yogurt, oats and berries'],veg:['Yogurt, oats and berries','Eggs, spinach and toast'],vegan:['Peanut butter banana oats','Tofu scramble on toast']},
+ Lunch:{any:['Chicken rice bowl with vegetables','Tuna and bean wrap with salad'],veg:['Lentil soup, bread and cheese','Egg fried rice with vegetables'],vegan:['Chickpea wrap with salad','Bean and rice burrito bowl']},
+ Snack:{any:['Banana and a handful of nuts','Cheese and crackers'],veg:['Banana and a handful of nuts','Yogurt with honey'],vegan:['Hummus with carrots and pita','Apple with peanut butter']},
+ Dinner:{any:['Salmon, potatoes and greens','Beef and vegetable pasta'],veg:['Vegetable omelette with potatoes','Paneer curry with rice'],vegan:['Tofu stir-fry with noodles','Lentil bolognese']}
+};
+function item(list,left,right){
+  const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('small');
+  a.textContent=left;b.textContent=right;li.append(a,b);list.append(li);return li;
+}
+function render(){
+  const now=new Date(),mon=new Date(now);mon.setDate(now.getDate()-(now.getDay()+6)%7);
+  const sums=[...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return data.log.filter(x=>x.d===day(d)).reduce((s,x)=>s+x.m,0)});
+  const total=sums.reduce((a,b)=>a+b,0),max=Math.max(...sums,30),left=data.goal-total;
+  $('total').textContent=total+' / '+data.goal+' min';
+  $('fill').style.width=Math.min(100,total/data.goal*100)+'%';
+  $('status').textContent=left>0?left+' minutes to go this week':'Weekly goal reached. Nice work!';
+  $('week').innerHTML=sums.map((m,i)=>`<div><i style="height:${m/max*75}px"></i>${'MTWTFSS'[i]}<br>${m||''}</div>`).join('');
+  $('list').textContent='';
+  if(!data.log.length)item($('list'),'No activities yet','Log your first one above');
+  data.log.slice(-5).reverse().forEach(x=>{
+    const li=item($('list'),x.s+', '+x.m+' min',[x.p,x.d].filter(Boolean).join(', '));
+    const del=document.createElement('button');del.textContent='✕';del.ariaLabel='Delete activity';
+    del.onclick=()=>{data.log.splice(data.log.indexOf(x),1);save();render()};li.append(del);
+  });
+  const active=data.log.some(x=>x.d===day(now));
+  $('why').textContent=active?'You trained today, so include protein and carbs to recover.':'Balanced picks for today. Log a session to get a recovery tip.';
+  $('meals').textContent='';
+  Object.entries(meals).forEach(([name,m])=>item($('meals'),m[data.diet][(now.getDate()+turn)%2],name));
+  $('diet').value=data.diet;$('goal').value=data.goal;
+}
+$('form').onsubmit=e=>{e.preventDefault();data.log.push({s:$('sport').value,m:+$('mins').value,p:$('place').value.trim(),d:day(new Date())});save();e.target.reset();render()};
+$('diet').onchange=e=>{data.diet=e.target.value;save();render()};
+$('swap').onclick=()=>{turn++;render()};
+$('goal').onchange=e=>{data.goal=Math.max(30,+e.target.value||150);save();render()};
+render();
+
+const base=['Football','Basketball','Squash','Badminton','Table tennis','Running','Gym','Swimming','Volleyball','Tennis','Cycling','Walking'];
+data.sports=data.sports||[];data.plans=data.plans||[];
+function sports(){for(const id of ['sport','pSport']){const el=$(id),v=el.value;el.textContent='';[...base,...data.sports].forEach(n=>el.add(new Option(n,n)));if(v)el.value=v}}
+$('addSport').onclick=()=>{const n=$('newSport').value.trim();if(!n)return;if(![...base,...data.sports].includes(n))data.sports.push(n);save();sports();$('sport').value=$('pSport').value=n;$('newSport').value=''};
+sports();
+
+const tint=c=>{document.documentElement.style.setProperty('--court',c);const n=parseInt(c.slice(1),16);
+  const light=(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>150,fg=light?'#14233b':'#fff';
+  document.querySelectorAll('.hero,.go').forEach(e=>e.style.color=fg);$('fill').style.background=light?'#14233b':'#c9f23a'};
+if(data.color){$('color').value=data.color;tint(data.color)}
+$('color').oninput=e=>{data.color=e.target.value;save();tint(data.color)};
+
+const kit={hot:'A light breathable top and shorts. Bring extra water.',mild:'A T-shirt with shorts or joggers, plus a light layer for warm-up.',cold:'A base layer, joggers and a warm top you can take off.',rain:'A light waterproof jacket, quick-dry clothes and spare socks.'};
+function wear(){const w=$('weather').value;$('wear').textContent=$('where').value==='out'?kit[w]+(w==='rain'?' Wear shoes with good grip.':w==='hot'?' Use sunscreen.':''):'Inside: breathable top, shorts or leggings and clean indoor shoes. '+({hot:'Bring a towel and extra water.',mild:'A light layer is enough for the walk.',cold:'Wear a warm coat for the walk and warm up longer.',rain:'Wear a waterproof jacket and carry your gym shoes.'})[w]}
+$('weather').onchange=$('where').onchange=wear;wear();
+
+let db=null,shared=[];
+const fail=()=>{$('note').textContent='That didn’t save. You may only have view access.'};
+function timeline(){
+  const t=new Date(),today=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+  const all=[...data.plans,...shared].filter(x=>x.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  $('timeline').textContent='';
+  if(!all.length)item($('timeline'),'Nothing planned','Add a session above');
+  all.forEach(x=>{
+    const who=x.id?'Going: '+((x.going||[]).join(', ')||'nobody yet'):'Only me';
+    const li=item($('timeline'),x.date+' '+x.time+', '+x.sport+(x.place?' at '+x.place:''),who);
+    li.style.flexWrap='wrap';
+    const btn=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;li.append(b)};
+    if(x.id)btn((x.going||[]).includes(data.name)?'Leave':'I’m in',()=>{
+      if(!data.name){$('note').textContent='Type your name first.';$('name').focus();return}
+      const g=[...(x.going||[])],i=g.indexOf(data.name);i<0?g.push(data.name):g.splice(i,1);
+      db.doc('sessions/'+x.id).update({going:g}).catch(fail)});
+    btn('✕',()=>{if(x.id)db.doc('sessions/'+x.id).delete().catch(fail);else{data.plans.splice(data.plans.indexOf(x),1);save();timeline()}});
+  });
+}
+$('name').value=data.name||'';
+$('name').onchange=e=>{data.name=e.target.value.trim();save();timeline()};
+$('plan').onsubmit=e=>{e.preventDefault();
+  const x={sport:$('pSport').value,place:$('pPlace').value.trim(),date:$('pDate').value,time:$('pTime').value};
+  $('note').textContent='';
+  if($('pWho').value==='me'){data.plans.push(x);save();timeline();return}
+  if(!db){$('note').textContent='Friend invites aren’t available in this view.';return}
+  if(!data.name){$('note').textContent='Type your name first.';$('name').focus();return}
+  x.going=[data.name];
+  db.doc('sessions/'+Date.now()+'-'+Math.random().toString(36).slice(2,7)).set(x).catch(fail);
+};
+timeline();
+(async()=>{try{db=await window.claude.use('db')}catch(e){}
+  if(db)db.collection('sessions').onSnapshot(q=>{shared=q.docs.map(d=>({...d.data(),id:d.id}));timeline()},()=>{$('note').textContent='Couldn’t load friends’ plans.'});
+})();
+
+const TR={'Log an activity':'Aktivite ekle','Log activity':'Kaydet','Minutes':'Dakika','Where? e.g. main gym':'Nerede? örn. spor salonu','No activities yet':'Henüz aktivite yok','Log your first one above':'İlkini yukarıdan ekle',
+'Another sport':'Başka bir spor','Add sport':'Spor ekle','My day and friends':'Günüm ve arkadaşlar','Where?':'Nerede?','Only me':'Sadece ben','Invite friends':'Arkadaşları davet et','Add to schedule':'Programa ekle','Your name (friends see it)':'Adın (arkadaşların görür)','Nothing planned':'Plan yok','Add a session above':'Yukarıdan bir seans ekle','I’m in':'Varım','Leave':'Ayrıl','Type your name first.':'Önce adını yaz.',
+'That didn’t save. You may only have view access.':'Kaydedilemedi. Yalnızca görüntüleme iznin olabilir.','Friend invites aren’t available in this view.':'Davetler bu görünümde kullanılamıyor.','Couldn’t load friends’ plans.':'Arkadaşların planları yüklenemedi.',
+'What to wear':'Ne giymeli','Hot today':'Bugün sıcak','Mild today':'Bugün ılık','Cold today':'Bugün soğuk','Rainy today':'Bugün yağmurlu','Gym or indoor court':'Salon (kapalı alan)','Outdoors':'Açık hava',
+'Today’s meals':'Bugünün öğünleri','Eat anything':'Her şeyi yerim','Vegetarian':'Vejetaryen','Vegan':'Vegan','Show other meals':'Başka öğün göster','Breakfast':'Kahvaltı','Lunch':'Öğle yemeği','Snack':'Ara öğün','Dinner':'Akşam yemeği',
+'You trained today, so include protein and carbs to recover.':'Bugün antrenman yaptın; toparlanmak için protein ve karbonhidrat al.','Balanced picks for today. Log a session to get a recovery tip.':'Bugün için dengeli seçimler. Toparlanma önerisi için aktivite ekle.','General ideas, not medical advice. Check ingredients if you have allergies.':'Genel fikirlerdir, tıbbi tavsiye değildir. Alerjin varsa içindekileri kontrol et.',
+'Where do you want to eat dinner?':'Akşam yemeğini nerede yemek istersin?','Friends can see your name and choice. Alerts appear while the app is open.':'Arkadaşların adını ve seçimini görür. Bildirimler uygulama açıkken görünür.','No dinner picks yet':'Henüz seçim yok','Be the first':'İlk sen ol','Copy invite message':'Davet mesajını kopyala',
+'My colour':'Rengim','Weekly goal':'Haftalık hedef','Minutes per week. Your log, colour and private plans stay in this browser. Invites are shared.':'Haftalık dakika. Kayıtların, rengin ve özel planların bu tarayıcıda kalır. Davetler paylaşılır.','Weekly goal reached. Nice work!':'Haftalık hedef tamam. Harika!',
+'Eggs on wholegrain toast with fruit':'Tam tahıllı ekmekte yumurta ve meyve','Yogurt, oats and berries':'Yoğurt, yulaf ve orman meyveleri','Eggs, spinach and toast':'Ispanaklı yumurta ve tost','Peanut butter banana oats':'Fıstık ezmeli, muzlu yulaf','Tofu scramble on toast':'Ekmek üstü tofu çırpma','Chicken rice bowl with vegetables':'Sebzeli tavuk pilav','Tuna and bean wrap with salad':'Ton balıklı fasulyeli dürüm ve salata','Lentil soup, bread and cheese':'Mercimek çorbası, ekmek ve peynir','Egg fried rice with vegetables':'Sebzeli, yumurtalı pilav','Chickpea wrap with salad':'Nohutlu dürüm ve salata','Bean and rice burrito bowl':'Fasulyeli pilav kasesi','Banana and a handful of nuts':'Muz ve bir avuç kuruyemiş','Cheese and crackers':'Peynir ve kraker','Yogurt with honey':'Ballı yoğurt','Hummus with carrots and pita':'Humus, havuç ve pide','Apple with peanut butter':'Fıstık ezmeli elma','Salmon, potatoes and greens':'Somon, patates ve yeşillik','Beef and vegetable pasta':'Etli sebzeli makarna','Vegetable omelette with potatoes':'Sebzeli omlet ve patates','Paneer curry with rice':'Peynirli köri ve pilav','Tofu stir-fry with noodles':'Tofulu sebzeli noodle','Lentil bolognese':'Mercimekli bolonez',
+'A light breathable top and shorts. Bring extra water.':'İnce, hava alan bir üst ve şort. Fazladan su al.','A T-shirt with shorts or joggers, plus a light layer for warm-up.':'Tişört, şort veya eşofman; ısınmak için ince bir üst.','A base layer, joggers and a warm top you can take off.':'İçlik, eşofman ve çıkarabileceğin sıcak bir üst.','A light waterproof jacket, quick-dry clothes and spare socks.':'İnce yağmurluk, çabuk kuruyan giysiler ve yedek çorap.'};
+const SP={Football:'Futbol',Basketball:'Basketbol',Squash:'Squash',Badminton:'Badminton','Table tennis':'Masa tenisi',Running:'Koşu',Gym:'Fitness',Swimming:'Yüzme',Volleyball:'Voleybol',Tennis:'Tenis',Cycling:'Bisiklet',Walking:'Yürüyüş'};
+const RX=[[/ \/ (\d+) min$/,' / $1 dk'],[/^(\d+) minutes to go this week$/,'Bu hafta $1 dakika kaldı'],[/, (\d+) min$/,', $1 dk'],[/^Going: /,'Katılanlar: '],[/nobody yet$/,'henüz kimse yok'],
+[/^Inside: breathable top, shorts or leggings and clean indoor shoes\. /,'Salonda: hava alan üst, şort veya tayt ve temiz salon ayakkabısı. '],[/Bring a towel and extra water\./,'Havlu ve fazladan su al.'],[/A light layer is enough for the walk\./,'Yol için ince bir üst yeter.'],[/Wear a warm coat for the walk and warm up longer\./,'Yolda kalın mont giy ve daha uzun ısın.'],[/Wear a waterproof jacket and carry your gym shoes\./,'Yağmurluk giy, spor ayakkabını yanında taşı.'],[/ Wear shoes with good grip\./,' Kaymayan ayakkabı giy.'],[/ Use sunscreen\./,' Güneş kremi sür.']];
+function T(x){if(data.lang!=='tr')return x;if(TR[x])return TR[x];if(SP[x])return SP[x];
+  for(const k in TR)if(k.length>40&&x.startsWith(k))x=TR[k]+x.slice(k.length);
+  for(const k in SP){if(x.startsWith(k+', '))x=SP[k]+x.slice(k.length);x=x.replace(' '+k+', ',' '+SP[k]+', ').replace(new RegExp(' '+k+'($| at )'),' '+SP[k]+'$1')}
+  RX.forEach(([a,b])=>x=x.replace(a,b));return x}
+function walk(n){
+  if(n.nodeType===3){const t=n.nodeValue.trim();if(!t)return;if(n._en===undefined)n._en=n.nodeValue;n.nodeValue=n._en.replace(n._en.trim(),()=>T(n._en.trim()));return}
+  if(n.nodeType!==1||n.tagName==='SCRIPT')return;
+  if(n.placeholder){n._ph=n._ph||n.placeholder;n.placeholder=T(n._ph)}
+  n.childNodes.forEach(walk)}
+new MutationObserver(m=>m.forEach(r=>r.addedNodes.forEach(walk))).observe(document.body,{childList:true,subtree:true});
+
+const SPOTS=['Piazza','Yemekhane','Köpüklü Kahve','Küçük Ev'];
+let diners=[],seen=null,ddb=null;
+data.uid=data.uid||Math.random().toString(36).slice(2,10);save();
+const todayKey=()=>day(new Date());
+function dinner(){
+  const mine=diners.find(d=>d.id===data.uid);
+  $('spots').textContent='';
+  SPOTS.forEach(n=>{const b=document.createElement('button');b.type='button';
+    const c=diners.filter(d=>d.spot===n).length;b.textContent=n+(c?' ('+c+')':'');
+    if(mine&&mine.spot===n){b.style.background='var(--lime)';b.style.color='#14233b'}
+    b.onclick=()=>{
+      if(!data.name){$('dNote').textContent=T('Type your name first.');$('name').focus();return}
+      if(!ddb){$('dNote').textContent=T('Friend invites aren’t available in this view.');return}
+      ddb.doc('dinner/'+data.uid).set({name:data.name,spot:n,date:todayKey()}).catch(()=>{$('dNote').textContent=T('That didn’t save. You may only have view access.')})};
+    $('spots').append(b)});
+  $('diners').textContent='';
+  if(!diners.length)item($('diners'),'No dinner picks yet','Be the first');
+  diners.forEach(d=>item($('diners'),d.name,d.spot));
+}
+$('copy').onclick=async()=>{const m=diners.find(d=>d.id===data.uid),spot=m?m.spot:'?';
+  const text=data.lang==='tr'?'Akşam yemeği için '+spot+', gelir misin?':'Dinner at '+spot+', are you in?';
+  $('msg').textContent=text;try{await navigator.clipboard.writeText(text);$('msg').textContent='✓ '+text}catch(e){}};
+dinner();
+(async()=>{try{ddb=await window.claude.use('db')}catch(e){}
+  if(ddb)ddb.collection('dinner').onSnapshot(q=>{
+    diners=q.docs.map(d=>({...d.data(),id:d.id})).filter(d=>d.date===todayKey());
+    const now=diners.map(d=>d.id+d.spot);
+    const fresh=diners.filter(d=>d.id!==data.uid&&seen&&!seen.includes(d.id+d.spot));
+    if(fresh.length){const d=fresh[0];$('alert').textContent=d.name+' → '+d.spot+' 🍽️';$('alert').hidden=false;setTimeout(()=>$('alert').hidden=true,8000)}
+    seen=now;dinner()},()=>{$('dNote').textContent=T('Couldn’t load friends’ plans.')});
+})();
+Object.assign(TR,{'What should we do tonight?':'Akşam hangi aktiviteyi yapalım?','One vote each. Tap again to take it back.':'Herkesin bir oyu var. Geri almak için tekrar dokun.','Card games':'Kart oyunları','Play okey':'Okeye gidelim','Play Taboo':'Tabu oynayalım','Play Vampire Villager':'Vampir köylü oynayalım','Watch a film':'Film izleyelim','Go to the Cadde':'Caddeye gidelim','No votes yet':'Henüz oy yok'});
+const ACTS=['Card games','Play okey','Play Taboo','Play Vampire Villager','Watch a film','Go to the Cadde'];
+let votes=[],vdb=null;
+const vFail=m=>{$('eNote').textContent=T(m)};
+function evening(){
+  const mine=votes.find(v=>v.id===data.uid);
+  $('acts').textContent='';
+  ACTS.forEach(a=>{const b=document.createElement('button'),n=document.createElement('span'),c=votes.filter(v=>v.act===a).length;
+    b.type='button';n.textContent=a;b.append(n,c?' ('+c+')':'');
+    if(mine&&mine.act===a){b.style.background='var(--lime)';b.style.color='#14233b'}
+    b.onclick=()=>{
+      if(!data.name){vFail('Type your name first.');$('name').focus();return}
+      if(!vdb){vFail('Friend invites aren’t available in this view.');return}
+      const doc=vdb.doc('evening/'+data.uid);
+      (mine&&mine.act===a?doc.delete():doc.set({name:data.name,act:a,date:todayKey()})).catch(()=>vFail('That didn’t save. You may only have view access.'))};
+    $('acts').append(b)});
+  $('votes').textContent='';
+  if(!votes.length)item($('votes'),'No votes yet','Be the first');
+  ACTS.forEach(a=>{const who=votes.filter(v=>v.act===a).map(v=>v.name);if(who.length)item($('votes'),a,who.join(', '))});
+}
+evening();
+(async()=>{try{vdb=await window.claude.use('db')}catch(e){}
+  if(vdb)vdb.collection('evening').onSnapshot(q=>{votes=q.docs.map(d=>({...d.data(),id:d.id})).filter(v=>v.date===todayKey());evening()},()=>vFail('Couldn’t load friends’ plans.'));
+})();
+$('lang').value=data.lang||'en';
+$('lang').onchange=e=>{data.lang=e.target.value;save();document.documentElement.lang=data.lang;walk(document.body)};
+document.documentElement.lang=data.lang||'en';walk(document.body);
+</script>
+</body>
+</html>
