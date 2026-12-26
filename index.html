@@ -92,6 +92,18 @@ small{color:var(--mute)}
 <small id="eNote">One vote each. Tap again to take it back.</small>
 <ul id="votes"></ul>
 
+<h2>Class hours and free time</h2>
+<form id="cForm">
+  <div class="row"><select id="cDay" aria-label="Day"><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option></select></div>
+  <div class="row"><input id="cStart" type="time" required aria-label="Class starts"><input id="cEnd" type="time" required aria-label="Class ends"></div>
+  <button class="go">Add my class</button>
+</form>
+<small id="cNote">Sign in to see class hours.</small>
+<ul id="mine"></ul>
+<h2>When are we all free?</h2>
+<small id="cWho"></small>
+<ul id="free"></ul>
+
 <h2>My colour</h2>
 <input id="color" type="color" value="#1f4fbf" aria-label="Your app colour" style="width:100%;height:48px">
 
@@ -299,6 +311,35 @@ function evening(){
 evening();
 (async()=>{try{vdb=await window.claude.use('db')}catch(e){}
   if(vdb)vdb.collection('evening').onSnapshot(q=>{votes=q.docs.map(d=>({...d.data(),id:d.id})).filter(v=>v.date===todayKey());evening()},()=>vFail('Couldn’t load friends’ plans.'));
+})();
+Object.assign(TR,{'Class hours and free time':'Ders saatleri ve boş zaman','Monday':'Pazartesi','Tuesday':'Salı','Wednesday':'Çarşamba','Thursday':'Perşembe','Friday':'Cuma','Add my class':'Dersimi ekle','Sign in to see class hours.':'Ders saatleri için giriş yap.','Add all your classes.':'Bütün derslerini ekle.','When are we all free?':'Hepimiz ne zaman boşuz?','No class hours yet':'Henüz ders saati yok','No common free time':'Ortak boş saat yok','The end must be after the start.':'Bitiş saati başlangıçtan sonra olmalı.'});
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday'];
+let people=[],cdb=null,loaded=false;
+const mins=t=>+t.slice(0,2)*60+ +t.slice(3);
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const myList=()=>((people.find(p=>p.id===data.uid)||{}).list||[]);
+const saveList=list=>cdb.doc('classes/'+data.uid).set({name:data.name||'?',list}).catch(()=>{$('cNote').textContent=T('That didn’t save. You may only have view access.')});
+function classes(){
+  $('mine').textContent='';
+  [...myList()].sort((a,b)=>a.d-b.d||a.s.localeCompare(b.s)).forEach(c=>{
+    const li=item($('mine'),DAYS[c.d],c.s+' - '+c.e),b=document.createElement('button');
+    b.type='button';b.textContent='✕';b.onclick=()=>saveList(myList().filter(x=>x!==c));li.append(b)});
+  const set=people.filter(p=>p.list&&p.list.length);
+  $('free').textContent='';$('cWho').textContent=set.map(p=>p.name).join(', ');
+  if(!set.length){item($('free'),'No class hours yet','');return}
+  DAYS.forEach((day,i)=>{
+    const busy=set.flatMap(p=>p.list.filter(c=>c.d===i)).map(c=>[mins(c.s),mins(c.e)]).sort((a,b)=>a[0]-b[0]);
+    let at=540;const gaps=[];
+    [...busy,[1320,1320]].forEach(([a,b])=>{const end=Math.min(a,1320);if(end-at>=30)gaps.push(hm(at)+' - '+hm(end));at=Math.max(at,b)});
+    item($('free'),day,gaps.join(', ')||T('No common free time'))});
+}
+$('cForm').onsubmit=e=>{e.preventDefault();
+  if(!cdb||!loaded){$('cNote').textContent=T('Sign in to see class hours.');return}
+  const c={d:+$('cDay').value,s:$('cStart').value,e:$('cEnd').value};
+  if(c.e<=c.s){$('cNote').textContent=T('The end must be after the start.');return}
+  saveList([...myList(),c]);$('cNote').textContent=T('Add all your classes.')};
+(async()=>{try{cdb=await window.claude.use('db')}catch(e){}
+  if(cdb)cdb.collection('classes').onSnapshot(q=>{people=q.docs.map(d=>({...d.data(),id:d.id}));loaded=true;$('cNote').textContent=T('Add all your classes.');classes()},()=>{$('cNote').textContent=T('Couldn’t load friends’ plans.')});
 })();
 $('lang').value=data.lang||'en';
 $('lang').onchange=e=>{data.lang=e.target.value;save();document.documentElement.lang=data.lang;walk(document.body)};
